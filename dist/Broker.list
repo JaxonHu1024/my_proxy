@@ -3,11 +3,11 @@
 # AUTHOR: JaxonHu1024
 # REPO: https://github.com/JaxonHu1024/my_proxy
 # FORMAT: Shadowrocket RULE-SET
-# UPDATED: 2026-07-17
+# UPDATED: 2026-12-19
 # DOMAIN-SUFFIX: 112
 # DOMAIN: 19
-# IP-CIDR: 87
-# TOTAL: 218
+# IP-CIDR: 90
+# TOTAL: 221
 # Reference: https://github.com/Arthur-vx/broker-rules/blob/main/rule/Shadowrocket/Broker/Broker.list
 
 
@@ -158,6 +158,10 @@ DOMAIN,quote.longbridge.global
 DOMAIN,support.futunn.com
 DOMAIN,trade.futunn.com
 DOMAIN,trade.longportapp.com
+
+IP-CIDR,47.254.236.220/32,no-resolve
+IP-CIDR,47.250.11.55/32,no-resolve
+IP-CIDR,47.250.12.193/32,no-resolve
 
 # Verified futu IP ranges
 IP-CIDR,119.28.37.0/24,no-resolve
