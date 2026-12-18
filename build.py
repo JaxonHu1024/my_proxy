@@ -195,9 +195,8 @@ def merge_rules(upstream, custom, policies):
     if missing:
         raise ValueError(f"上游缺少规则集 {', '.join(sorted(missing))}")
 
-    final = base.pop(("FINAL",))
-    if ("FINAL",) in personal:
-        final = personal.pop(("FINAL",))
+    upstream_final = base.pop(("FINAL",))
+    custom_final = personal.pop(("FINAL",), None)
     finance = {}
     for key, fields in personal.items():
         original = base.pop(key, None)
@@ -214,8 +213,8 @@ def merge_rules(upstream, custom, policies):
             finance[filename] = fields
     if len(finance) != 2 or len({fields[2] for fields in finance.values()}) != 1:
         raise ValueError("Broker.list 和 Crypto.txt 必须引用同一金融代理组")
-    daily = [",".join(fields) for fields in (*personal.values(), *base.values(), final)]
-    company = [",".join(fields) for fields in finance.values()] + ["FINAL,DIRECT"]
+    daily = [",".join(fields) for fields in (*personal.values(), *base.values(), custom_final or upstream_final)]
+    company = [",".join(fields) for fields in (*finance.values(), custom_final or ("FINAL", "DIRECT"))]
     return daily, company
 
 
@@ -276,7 +275,7 @@ def render(base_text):
     company["General"] = list(general.values())
     return {
         DIST / "default.conf": serialize(default, "日常模式 · 按服务分流", comments).encode("utf-8"),
-        DIST / "company.conf": serialize(company, "公司模式 · 仅金融服务使用代理", comments).encode("utf-8"),
+        DIST / "company.conf": serialize(company, "公司模式 · 金融服务单独分流", comments).encode("utf-8"),
         DIST / BROKER.name: BROKER.read_bytes(),
     }
 
