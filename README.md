@@ -1,6 +1,6 @@
 # my_proxy
 
-两份配置共用同一版 [LOWERTOP lazy.conf](https://github.com/LOWERTOP/Shadowrocket/blob/main/lazy.conf)、八个代理组和一份券商规则集。日常模式按服务分流，公司模式只代理金融规则命中的请求。
+两份配置共用同一版 [LOWERTOP lazy.conf](https://github.com/LOWERTOP/Shadowrocket/blob/main/lazy.conf)、六个代理组和一份券商规则集。日常模式按服务分流，公司模式只代理金融规则命中的请求。
 
 ## 手机订阅
 
@@ -11,18 +11,23 @@
 | 日常 | <https://raw.githubusercontent.com/JaxonHu1024/my_proxy/main/dist/default.conf> |
 | 公司 | <https://raw.githubusercontent.com/JaxonHu1024/my_proxy/main/dist/company.conf> |
 
-两份配置都引用 [发布版 Broker.list](https://raw.githubusercontent.com/JaxonHu1024/my_proxy/main/dist/Broker.list) 和原有的 `Crypto.txt`。已有用户只需刷新原配置订阅，再更新规则集。手机需要已有的节点和订阅。节点凭据、证书、去广告模块和测速设置由设备管理。
+两份配置都引用 [发布版 Broker.list](https://raw.githubusercontent.com/JaxonHu1024/my_proxy/main/dist/Broker.list) 和原有的 `Crypto.txt`。已有用户只需刷新原配置订阅，再更新规则集。手机需要已有的节点和订阅。节点凭据、证书、去广告模块和首页简单模式由设备管理。
 
 | 主配置中的请求 | 日常 | 公司 |
 | --- | --- | --- |
 | 券商和加密货币平台 | `💸 股票券商` | `💸 股票券商` |
 | Instagram、Facebook、相关 CDN、Meta | `PROXY` | 直连 |
 | AI 和 X | AI 优先美国，X 使用美国组 | 直连 |
+| `gspe1-ssl.ls.apple.com` | 优先直连 | 直连 |
 | Apple、Google、GitHub | 按上游与个人规则分流 | 直连 |
 | 其他未匹配请求 | `FINAL,PROXY` | `FINAL,DIRECT` |
 | 直连 DNS 失败后使用代理 | 开启 | 关闭 |
 
-金融组默认使用 `♻️ 纯净家宽`，可手动切换到 `🇭🇰 香港节点`。公司模式保留完整金融网段，共享网段内的非金融请求也可能走代理。模块可以单独拦截、改写或代理请求，节点测速也会产生网络连接。
+`🤖 AI平台` 默认使用 `🇺🇸 美国节点`，可切换到隐藏的 `非香港节点` 组。后者按名称排除香港节点和订阅公告占位项，其余地区均可参与。`💸 股票券商` 默认使用 `♻️ 纯净家宽`，可切换到 `🇭🇰 香港节点`。
+
+美国、香港和非香港组使用 `url-test`，纯净家宽按 `fallback` 顺序切换主备节点。四组均用 HTTPS 测速，间隔 600 秒，超时 5 秒。首页简单模式独立控制内置 `PROXY` 的测速范围。
+
+公司模式保留完整金融网段，共享网段内的非金融请求也可能走代理。模块可以单独拦截、改写或代理请求，节点测速也会产生网络连接。
 
 ## 日常维护
 
@@ -32,6 +37,7 @@
 `custom.conf` 的策略和顺序优先。个人规则整体排在通用规则之前，冲突项只保留一份。内置 `PROXY` 沿用首页选择，Facebook 规则先于 AI 规则匹配。公司配置仅保留金融规则集和直连兜底，其他分组不参与业务分流。
 
 - `[General]`、`[Host]`、`[Proxy Group]` 按名称覆盖，`[URL Rewrite]` 按匹配表达式覆盖，`[MITM]` 只允许 `hostname`。每份成品只在末尾保留一条 `FINAL`。
+- 合并后从 `tun-excluded-routes` 中移除客户端报告无效的 `127.0.0.0/8`，保留其余路由和 `localhost` 映射。
 - 普通规则按类型与匹配条件合并。GitHub Raw 规则集按类型、仓库和文件名合并。同仓库更换目录时沿用上游新地址，保留个人策略和顺序。不同仓库的同名文件会分别保留，同一来源内部存在歧义时构建停止。
 
 ## 自动构建

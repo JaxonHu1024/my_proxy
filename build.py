@@ -207,8 +207,17 @@ def render(base_text):
         if not re.fullmatch(r"\S+\s+https://www\.google\.com/?\s+302", line):
             raise ValueError("上游出现新的重写目标，请先检查 URL Rewrite")
     custom = parse(CUSTOM.read_text(encoding="utf-8-sig"), CUSTOM.name, SECTIONS)
-    default = {}
-    for section in ("General", "Host", "Proxy Group", "MITM"):
+    general = settings(base["General"]) | settings(custom["General"])
+    excluded = "tun-excluded-routes"
+    if excluded in general:
+        routes = general[excluded].partition("=")[2].split(",")
+        kept = [route.strip() for route in routes if route.strip() not in {"", "127.0.0.0/8"}]
+        if kept:
+            general[excluded] = f"{excluded} = {', '.join(kept)}"
+        else:
+            del general[excluded]
+    default = {"General": list(general.values())}
+    for section in ("Host", "Proxy Group", "MITM"):
         default[section] = list((settings(base[section]) | settings(custom[section])).values())
     if settings(default["MITM"]).keys() - {"hostname"}:
         raise ValueError("MITM 仅允许 hostname，证书留在设备端")
@@ -220,7 +229,6 @@ def render(base_text):
     default["Rule"], financial_rules = merge_rules(base["Rule"], custom["Rule"], policies)
     company = default.copy()
     company["Rule"] = financial_rules
-    general = settings(default["General"])
     general["dns-direct-fallback-proxy"] = "dns-direct-fallback-proxy = false"
     company["General"] = list(general.values())
     return {
