@@ -11,11 +11,12 @@
 | 日常 | <https://raw.githubusercontent.com/JaxonHu1024/my_proxy/main/dist/default.conf> |
 | 公司 | <https://raw.githubusercontent.com/JaxonHu1024/my_proxy/main/dist/company.conf> |
 
-两份配置都引用 [Broker.list](https://raw.githubusercontent.com/JaxonHu1024/my_proxy/main/Broker.list) 和原有的 `Crypto.txt`。手机需要已有的节点和订阅。节点凭据、证书、去广告模块和测速设置由设备管理。
+两份配置都引用 [发布版 Broker.list](https://raw.githubusercontent.com/JaxonHu1024/my_proxy/main/dist/Broker.list) 和原有的 `Crypto.txt`。已有用户只需刷新原配置订阅，再更新规则集。手机需要已有的节点和订阅。节点凭据、证书、去广告模块和测速设置由设备管理。
 
 | 主配置中的请求 | 日常 | 公司 |
 | --- | --- | --- |
 | 券商和加密货币平台 | `💸 股票券商` | `💸 股票券商` |
+| Instagram、Facebook、相关 CDN、Meta | `PROXY` | 直连 |
 | AI 和 X | AI 优先美国，X 使用美国组 | 直连 |
 | Apple、Google、GitHub | 按上游与个人规则分流 | 直连 |
 | 其他未匹配请求 | `FINAL,PROXY` | `FINAL,DIRECT` |
@@ -26,13 +27,16 @@
 ## 日常维护
 
 - [custom.conf](custom.conf) 集中维护 DNS、Host、代理组和个人规则。节点备注名需要和手机一致。个人服务器地址变化时，修改这里的 `/32` 直连规则。
-- [Broker.list](Broker.list) 供两份配置共用。直接维护域名、域名后缀和带 `no-resolve` 的 IPv4 网段，不在列表中写代理组名。
+- [Broker.list](Broker.list) 是手工维护的源文件。构建时按字节复制到 `dist/Broker.list`，只检查源文件是否能读取及副本是否一致。条目类型、内容和数量由维护者决定。根目录的文件地址不用于订阅。
 
-个人规则按原顺序排在通用规则之前。若 `RULE-SET` 的完整地址与上游相同，生成器仅在原位置替换策略。这样可以分别处理来自不同来源的同名 `Twitter.list`。公司配置只引用两条金融规则集和直连兜底，切换其他分组不会改变其业务分流。
+`custom.conf` 的策略和顺序优先。个人规则整体排在通用规则之前，冲突项只保留一份。内置 `PROXY` 沿用首页选择，Facebook 规则先于 AI 规则匹配。公司配置仅保留金融规则集和直连兜底，其他分组不参与业务分流。
+
+- `[General]`、`[Host]`、`[Proxy Group]` 按名称覆盖，`[URL Rewrite]` 按匹配表达式覆盖，`[MITM]` 只允许 `hostname`。每份成品只在末尾保留一条 `FINAL`。
+- 普通规则按类型与匹配条件合并。GitHub Raw 规则集按类型、仓库和文件名合并。同仓库更换目录时沿用上游新地址，保留个人策略和顺序。不同仓库的同名文件会分别保留，同一来源内部存在歧义时构建停止。
 
 ## 自动构建
 
-[GitHub Actions](https://github.com/JaxonHu1024/my_proxy/actions/workflows/update.yml) 在北京时间每天 03:17、`main` 上相关文件变更或手动运行时同步。上游只下载一次，两份成品通过校验后一起提交到 `main`。获取或校验失败时保留上次构建的成品。没有内容变化时跳过提交。发布仅使用 GitHub Raw。
+[GitHub Actions](https://github.com/JaxonHu1024/my_proxy/actions/workflows/update.yml) 在北京时间每天 03:17、`main` 上相关文件变更或手动运行时同步。上游只下载一次。两份配置和券商列表在校验通过后由同一个提交发布到 `dist/`，只提交有变化的文件。获取或校验失败时保留上次构建的成品。没有内容变化时跳过提交。发布仅使用 GitHub Raw。
 
 本机使用 Python 3.9 或更高版本和 `curl`。在仓库根目录运行以下命令。
 
@@ -40,7 +44,14 @@
 | --- | --- |
 | `python3 build.py --sync` | 下载上游并生成两份配置 |
 | `python3 build.py` | 优先用本地 `.cache/lazy.conf`，缺少缓存时联网获取 |
-| `python3 build.py --check` | 核对两份成品和券商规则，不写文件。缺少缓存时联网获取上游 |
+| `python3 build.py --check` | 核对两份成品和券商列表的复制结果，不写文件。缺少缓存时联网获取上游 |
 | `python3 build.py --watch` | 前台监听本地文件，按 `Ctrl+C` 退出 |
+| `python3 health.py` | 独立检查线上工作流、订阅、上游和引用的远程规则集 |
 
 `dist/` 由构建流程管理。订阅地址公开可读，请把节点密码、证书私钥和私人订阅链接留在设备上。
+
+## 独立健康检查
+
+在仓库工作流以外的调度器运行 `python3 -B health.py`。如有已登录的 `gh`，优先通过它读取 GitHub API。三个 `dist/` 地址和上游文件仍由 `curl` 匿名读取。检查脚本不会修改仓库或重启工作流。
+
+工作流停用、最近一次构建失败、超过 48 小时无成功构建、订阅与 `main` 文件不一致、上游或外部规则集持续不可用时，脚本返回非零退出码。下载异常重试两次。GitHub API 访问异常单独报告。成功时退出码为零，外部调度器可据此仅在异常时提醒。无需定期创建空提交。

@@ -18,6 +18,8 @@ DIST = ROOT / "dist"
 UPSTREAM = "https://raw.githubusercontent.com/LOWERTOP/Shadowrocket/main/lazy.conf"
 SECTIONS = ("General", "Proxy Group", "Rule", "Host", "URL Rewrite", "MITM")
 BUILTINS = {"DIRECT", "PROXY", "REJECT"}
+REPO = "JaxonHu1024/my_proxy"
+RAW = f"https://raw.githubusercontent.com/{REPO}/main/"
 
 
 def download():
@@ -37,10 +39,12 @@ def parse(text, filename, allowed):
         if not line or line.startswith(("#", ";", "//")):
             continue
         if line.startswith("[") and line.endswith("]"):
-            current = line[1:-1]
+            current = line[1:-1].strip()
             continue
         if current not in allowed:
             raise ValueError(f"{filename}:{number} 不允许在 [{current}] 中写入内容")
+        if current == "Rule":
+            line = ",".join(part.strip() for part in line.split(","))
         sections[current].append(line)
     return sections
 
@@ -116,95 +120,103 @@ def validate_rule(line, policies):
         ipaddress.ip_network(match)
     elif kind in {"RULE-SET", "DOMAIN-SET"}:
         url = urlsplit(match)
-        if url.scheme != "https" or not url.hostname or url.username or url.query or url.fragment:
+        if (url.scheme != "https" or not url.hostname or url.username is not None
+                or url.port == 0 or url.query or url.fragment or not url.path.rsplit("/", 1)[-1]):
             raise ValueError("规则集需要不含身份信息和查询参数的 HTTPS 地址")
     elif kind not in {"DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "DOMAIN-WILDCARD",
                       "GEOIP", "IP-ASN", "DST-PORT", "USER-AGENT", "URL-REGEX"}:
         raise ValueError(f"不支持的规则类型 {kind}")
 
 
-def validate_broker():
-    kinds = set()
-    for number, line in enumerate(BROKER.read_text(encoding="utf-8-sig").splitlines(), 1):
-        line = line.strip()
-        if not line or line.startswith(("#", ";", "//")):
-            continue
-        parts = line.split(",")
-        if len(parts) == 3 and parts[0] == "IP-CIDR" and parts[2] == "no-resolve":
-            ipaddress.IPv4Network(parts[1])
-        elif not (len(parts) == 2 and parts[0] in {"DOMAIN", "DOMAIN-SUFFIX"}
-                  and re.fullmatch(r"[\w.-]+\.[\w-]+", parts[1])):
-            raise ValueError(f"Broker.list:{number} 规则格式错误")
-        kinds.add(parts[0])
-    if kinds != {"DOMAIN", "DOMAIN-SUFFIX", "IP-CIDR"}:
-        raise ValueError("Broker.list 缺少域名或 IP 网段规则")
+def rule_key(fields):
+    kind, match = fields[:2]
+    if kind == "FINAL":
+        return (kind,)
+    if kind in {"RULE-SET", "DOMAIN-SET"}:
+        url = urlsplit(match)
+        parts = url.path.strip("/").split("/")
+        if url.netloc.lower() == "raw.githubusercontent.com" and len(parts) >= 4:
+            owner, repo = parts[:2]
+            return kind, owner.casefold(), repo.casefold(), parts[-1]
+    if kind.startswith("DOMAIN") and kind != "DOMAIN-SET":
+        match = match.casefold()
+    return kind, match
+
+
+def indexed_rules(lines, policies, source):
+    result = {}
+    for line in lines:
+        validate_rule(line, policies)
+        fields = line.split(",")
+        key = rule_key(fields)
+        if key in result:
+            raise ValueError(f"{source} 中有重复或无法区分的规则 {key}")
+        result[key] = fields
+    return result
 
 
 def merge_rules(upstream, custom, policies):
-    rules = list(upstream)
-    positions = {}
-    for index, line in enumerate(rules):
-        validate_rule(line, BUILTINS)
-        if line.startswith("RULE-SET,"):
-            url = line.split(",")[1]
-            if url in positions:
-                raise ValueError(f"上游规则集重复 {url}")
-            positions[url] = index
-    missing = {"AI.list", "Twitter.list", "Global.list", "China.list", "Lan.list"} - {
-        url.rsplit("/", 1)[-1] for url in positions
-    }
+    base = indexed_rules(upstream, policies, "lazy.conf")
+    personal = indexed_rules(custom, policies, "custom.conf")
+    names = {key[-1] for key in base if key[0] == "RULE-SET"}
+    missing = {"AI.list", "Twitter.list", "Facebook.list", "Global.list", "China.list", "Lan.list"} - names
     if missing:
         raise ValueError(f"上游缺少规则集 {', '.join(sorted(missing))}")
 
-    priority = []
+    final = base.pop(("FINAL",))
+    if ("FINAL",) in personal:
+        final = personal.pop(("FINAL",))
     finance = {}
-    seen = set()
-    for line in custom:
-        validate_rule(line, policies)
-        if line.startswith("FINAL,"):
-            raise ValueError("个人规则不能覆盖 FINAL")
-        if not line.startswith("RULE-SET,"):
-            priority.append(line)
+    for key, fields in personal.items():
+        original = base.pop(key, None)
+        if fields[0] in {"RULE-SET", "DOMAIN-SET"} and original and fields[1] != RAW + "dist/Broker.list":
+            fields[1] = original[1]
+        if fields[0] != "RULE-SET":
             continue
-        _, url, policy, *_ = line.split(",")
-        if url in seen:
-            raise ValueError(f"个人规则集重复 {url}")
-        seen.add(url)
-        filename = url.rsplit("/", 1)[-1]
+        filename = fields[1].rsplit("/", 1)[-1]
         if filename in {"Broker.list", "Crypto.txt"}:
-            if filename in finance or policy != "💸 股票券商":
-                raise ValueError(f"金融规则集重复或代理组错误 {filename}")
-            finance[filename] = line
-        if url in positions:
-            index = positions[url]
-            fields = rules[index].split(",")
-            fields[2] = policy
-            rules[index] = ",".join(fields)
-        else:
-            priority.append(line)
-    if len(finance) != 2:
-        raise ValueError("必须同时配置 Broker.list 和 Crypto.txt")
-    return priority + rules, [*finance.values(), "FINAL,DIRECT"]
+            if filename in finance or fields[2] in BUILTINS:
+                raise ValueError(f"金融规则集重复或未指定代理组 {filename}")
+            if filename == "Broker.list" and fields[1] != RAW + "dist/Broker.list":
+                raise ValueError("券商规则必须引用发布版 dist/Broker.list")
+            finance[filename] = fields
+    if len(finance) != 2 or len({fields[2] for fields in finance.values()}) != 1:
+        raise ValueError("Broker.list 和 Crypto.txt 必须引用同一金融代理组")
+    daily = [",".join(fields) for fields in (*personal.values(), *base.values(), final)]
+    company = [",".join(fields) for fields in finance.values()] + ["FINAL,DIRECT"]
+    return daily, company
+
+
+def rewrites(lines):
+    result = {}
+    for line in lines:
+        parts = line.split()
+        if len(parts) < 2 or parts[0] in result:
+            raise ValueError("重写规则格式错误或重复")
+        result[parts[0]] = line
+    return result
 
 
 def render(base_text):
-    base = parse(base_text, "lazy.conf", {"General", "Rule", "Host", "URL Rewrite", "MITM"})
-    if (not base["General"] or base["Rule"][-2:] != ["GEOIP,CN,DIRECT", "FINAL,PROXY"]
-            or any(line.startswith("FINAL,") for line in base["Rule"][:-1])):
+    base = parse(base_text, "lazy.conf", SECTIONS)
+    if not base["General"] or base["Rule"][-2:] != ["GEOIP,CN,DIRECT", "FINAL,PROXY"]:
         raise ValueError("上游配置不完整或兜底策略已变更")
     if base["MITM"] != ["hostname = *.google.cn"]:
         raise ValueError("上游的解密范围发生变化，请先检查 MITM 设置")
     for line in base["URL Rewrite"]:
         if not re.fullmatch(r"\S+\s+https://www\.google\.com/?\s+302", line):
             raise ValueError("上游出现新的重写目标，请先检查 URL Rewrite")
-    validate_broker()
-    custom = parse(CUSTOM.read_text(encoding="utf-8-sig"), CUSTOM.name,
-                   {"General", "Proxy Group", "Host", "Rule"})
-    policies = validate_groups(custom["Proxy Group"])
-    default = base.copy()
-    for section in ("General", "Host"):
+    custom = parse(CUSTOM.read_text(encoding="utf-8-sig"), CUSTOM.name, SECTIONS)
+    default = {}
+    for section in ("General", "Host", "Proxy Group", "MITM"):
         default[section] = list((settings(base[section]) | settings(custom[section])).values())
-    default["Proxy Group"] = custom["Proxy Group"]
+    if settings(default["MITM"]).keys() - {"hostname"}:
+        raise ValueError("MITM 仅允许 hostname，证书留在设备端")
+    rewrite = rewrites(custom["URL Rewrite"])
+    for pattern, line in rewrites(base["URL Rewrite"]).items():
+        rewrite.setdefault(pattern, line)
+    default["URL Rewrite"] = list(rewrite.values())
+    policies = validate_groups(default["Proxy Group"])
     default["Rule"], financial_rules = merge_rules(base["Rule"], custom["Rule"], policies)
     company = default.copy()
     company["Rule"] = financial_rules
@@ -214,6 +226,7 @@ def render(base_text):
     return {
         DIST / "default.conf": serialize(default).encode("utf-8"),
         DIST / "company.conf": serialize(company).encode("utf-8"),
+        DIST / BROKER.name: BROKER.read_bytes(),
     }
 
 
@@ -243,7 +256,7 @@ def build(sync=False, check=False):
         for path, data in files.items():
             if not path.is_file() or path.read_bytes() != data:
                 raise ValueError(f"{path.name} 与源文件不一致，请运行 python3 build.py")
-        print("default.conf、company.conf 和 Broker.list 校验通过")
+        print("两份配置均与构建结果一致，dist/Broker.list 与源文件逐字节相同")
         return
     if fetch:
         files[BASE] = text.encode("utf-8")

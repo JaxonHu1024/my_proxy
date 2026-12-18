@@ -7,7 +7,7 @@ on:
       - custom.conf
       - Broker.list
       - build.py
-      - dist/*.conf
+      - dist/**
       - .github/workflows/update.yml
   schedule:
     - cron: "17 19 * * *"
@@ -33,12 +33,12 @@ jobs:
         run: |
           python3 build.py --sync
           python3 build.py --check
-      - name: Publish both profiles on main
+      - name: Publish both profiles and the broker list in one commit
         run: |
-          git add -- dist/default.conf dist/company.conf
+          git add -- dist/default.conf dist/company.conf dist/Broker.list
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' \
                 -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-                commit -m 'Update validated default and company profiles'
+                commit -m 'Publish profiles and the broker list'
             git push origin HEAD:main
           fi
