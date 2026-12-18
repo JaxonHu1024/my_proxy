@@ -13,4 +13,4 @@ __pycache__/
 *.archive
 *.model
 dist/.tmp-*
-src/.tmp-*
+.cache/

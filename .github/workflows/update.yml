@@ -4,10 +4,10 @@ on:
   push:
     branches: [main]
     paths:
-      - src/**
+      - custom.conf
+      - Broker.list
       - build.py
-      - publish.py
-      - dist/default.conf
+      - dist/*.conf
       - .github/workflows/update.yml
   schedule:
     - cron: "17 19 * * *"
@@ -29,21 +29,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: main
-      - name: Fetch upstream and verify merged configuration
+      - name: Build both profiles from the same upstream revision
         run: |
           python3 build.py --sync
           python3 build.py --check
-      - name: Save validated changes
+      - name: Publish both profiles on main
         run: |
-          git add -- src/base.conf dist/default.conf
+          git add -- dist/default.conf dist/company.conf
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' \
                 -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-                commit -m 'Update validated routing configuration'
+                commit -m 'Update validated default and company profiles'
             git push origin HEAD:main
           fi
-      - name: Sync optional private subscription
-        env:
-          CONFIG_READ_URL: ${{ secrets.CONFIG_READ_URL }}
-          CONFIG_PUT_URL: ${{ secrets.CONFIG_PUT_URL }}
-        run: python3 publish.py
