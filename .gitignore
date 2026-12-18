@@ -1,0 +1,16 @@
+.DS_Store
+__pycache__/
+*.pyc
+.env
+.env.*
+*.db
+*.db-*
+*.p12
+*.pem
+*.key
+*.log
+*.plist
+*.archive
+*.model
+dist/.tmp-*
+src/.tmp-*
