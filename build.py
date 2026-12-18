@@ -20,6 +20,7 @@ SECTIONS = ("General", "Proxy Group", "Rule", "Host", "URL Rewrite", "MITM")
 BUILTINS = {"DIRECT", "PROXY", "REJECT"}
 REPO = "JaxonHu1024/my_proxy"
 RAW = f"https://raw.githubusercontent.com/{REPO}/main/"
+LEGACY_GOOGLE_PATTERNS = {"^https?://(www.)?g.cn", "^https?://(www.)?google.cn"}
 
 
 def download():
@@ -31,28 +32,59 @@ def download():
     return result.stdout.decode("utf-8-sig")
 
 
-def parse(text, filename, allowed):
+def comment_key(section, line):
+    if section == "Rule" and "," in line:
+        return section, rule_key(line.split(","))
+    if section == "URL Rewrite":
+        return section, line.split()[0]
+    return section, line.partition("=")[0].strip().casefold()
+
+
+def parse(text, filename, allowed, comments=None):
     sections = {section: [] for section in SECTIONS}
     current = None
+    pending = []
     for number, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
+        if comments is not None and current and line.startswith("# "):
+            pending.append(line)
         if not line or line.startswith(("#", ";", "//")):
             continue
         if line.startswith("[") and line.endswith("]"):
             current = line[1:-1].strip()
+            pending = []
             continue
         if current not in allowed:
             raise ValueError(f"{filename}:{number} 不允许在 [{current}] 中写入内容")
         if current == "Rule":
             line = ",".join(part.strip() for part in line.split(","))
+        if pending:
+            comments[comment_key(current, line)] = pending
+            pending = []
         sections[current].append(line)
     return sections
 
 
-def serialize(sections):
-    return "\n\n".join(
-        f"[{name}]\n" + "\n".join(sections[name]) for name in SECTIONS if sections[name]
-    ) + "\n"
+def serialize(sections, title, comments):
+    output = [f"# my_proxy · {title}", "# 自动生成。请在 custom.conf 和 Broker.list 中维护规则。"]
+    for section in SECTIONS:
+        if not sections[section]:
+            continue
+        output.extend(("", f"[{section}]"))
+        previous_policy = None
+        for line in sections[section]:
+            notes = comments.get(comment_key(section, line))
+            if section == "Rule":
+                policy = line.split(",")[2] if line.startswith(("RULE-SET,", "DOMAIN-SET,")) else None
+                if not notes and policy in {"PROXY", "DIRECT"} and policy != previous_policy:
+                    notes = [f"# 通用规则 · {policy}"]
+                previous_policy = policy
+            if notes:
+                if output[-1] != f"[{section}]":
+                    output.append("")
+                output.extend(notes)
+            output.append(line)
+    return "\n".join(output) + "\n"
 
 
 def settings(lines):
@@ -206,12 +238,22 @@ def render(base_text):
     for line in base["URL Rewrite"]:
         if not re.fullmatch(r"\S+\s+https://www\.google\.com/?\s+302", line):
             raise ValueError("上游出现新的重写目标，请先检查 URL Rewrite")
-    custom = parse(CUSTOM.read_text(encoding="utf-8-sig"), CUSTOM.name, SECTIONS)
+    comments = {
+        ("General", "skip-proxy"): ["# 系统代理例外与隧道排除路由"],
+        ("General", "ipv6"): ["# IPv6 支持与地址选择"],
+        ("General", "udp-policy-not-supported-behaviour"): ["# UDP、STUN 与 QUIC"],
+        ("Rule", ("FINAL",)): ["# 未命中以上规则的请求"],
+        ("MITM", "hostname"): ["# 仅列出解密范围，证书和私钥由设备管理。"],
+    }
+    custom = parse(CUSTOM.read_text(encoding="utf-8-sig"), CUSTOM.name, SECTIONS, comments)
     general = settings(base["General"]) | settings(custom["General"])
     excluded = "tun-excluded-routes"
     if excluded in general:
-        routes = general[excluded].partition("=")[2].split(",")
-        kept = [route.strip() for route in routes if route.strip() not in {"", "127.0.0.0/8"}]
+        routes = [route.strip() for route in general[excluded].partition("=")[2].split(",")]
+        omit = {"", "127.0.0.0/8"}
+        if "224.0.0.0/4" in routes:
+            omit.add("239.255.255.250/32")
+        kept = [route for route in routes if route not in omit]
         if kept:
             general[excluded] = f"{excluded} = {', '.join(kept)}"
         else:
@@ -223,7 +265,8 @@ def render(base_text):
         raise ValueError("MITM 仅允许 hostname，证书留在设备端")
     rewrite = rewrites(custom["URL Rewrite"])
     for pattern, line in rewrites(base["URL Rewrite"]).items():
-        rewrite.setdefault(pattern, line)
+        if pattern not in LEGACY_GOOGLE_PATTERNS:
+            rewrite.setdefault(pattern, line)
     default["URL Rewrite"] = list(rewrite.values())
     policies = validate_groups(default["Proxy Group"])
     default["Rule"], financial_rules = merge_rules(base["Rule"], custom["Rule"], policies)
@@ -232,8 +275,8 @@ def render(base_text):
     general["dns-direct-fallback-proxy"] = "dns-direct-fallback-proxy = false"
     company["General"] = list(general.values())
     return {
-        DIST / "default.conf": serialize(default).encode("utf-8"),
-        DIST / "company.conf": serialize(company).encode("utf-8"),
+        DIST / "default.conf": serialize(default, "日常模式 · 按服务分流", comments).encode("utf-8"),
+        DIST / "company.conf": serialize(company, "公司模式 · 仅金融服务使用代理", comments).encode("utf-8"),
         DIST / BROKER.name: BROKER.read_bytes(),
     }
 
