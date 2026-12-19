@@ -6,8 +6,8 @@
 # UPDATED: 2026-12-19
 # DOMAIN-SUFFIX: 108
 # DOMAIN: 2
-# IP-CIDR: 66
-# TOTAL: 176
+# IP-CIDR: 69
+# TOTAL: 179
 # Reference: https://github.com/Arthur-vx/broker-rules/blob/main/rule/Shadowrocket/Broker/Broker.list
 
 # 券商域名
@@ -144,9 +144,12 @@ DOMAIN,cg.play-analytics.com
 # 减少公共 DNS、微信等共用云服务地址被分到券商组的情况。
 
 # 与券商请求同时出现的地址。归属尚未确认，保留精确匹配。
+IP-CIDR,43.129.151.153/32,no-resolve
+IP-CIDR,43.135.63.210/32,no-resolve
 IP-CIDR,47.250.11.55/32,no-resolve
 IP-CIDR,47.250.12.193/32,no-resolve
 IP-CIDR,47.254.236.220/32,no-resolve
+IP-CIDR,101.32.65.244/32,no-resolve
 
 # 富途单地址 · /32
 IP-CIDR,8.218.30.161/32,no-resolve
