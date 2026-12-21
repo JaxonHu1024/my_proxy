@@ -1,23 +1,24 @@
 # NAME: Broker
-# DESCRIPTION: Cross-border broker routing rules
-# AUTHOR: JaxonHu1024
-# REPO: https://github.com/JaxonHu1024/my_proxy
+# DESC: 港美股券商分流规则
 # FORMAT: Shadowrocket RULE-SET
-# UPDATED: 2026-12-19
-# DOMAIN-SUFFIX: 108
-# DOMAIN: 2
-# IP-CIDR: 69
-# TOTAL: 179
-# Reference: https://github.com/Arthur-vx/broker-rules/blob/main/rule/Shadowrocket/Broker/Broker.list
+# UPDATED: 2026-12-21
+#
+# 覆盖券商 · 富途（含 moomoo）、长桥、老虎证券、盈透证券、嘉信理财
+# 生效规则 · 183 条（域名后缀 112 条、精确域名 5 条、IP 地址与网段 66 条）
+# 补充规则 · 7 条
+#
+# REPO: https://github.com/JaxonHu1024/my_proxy
+# REFERENCE: https://github.com/LingJingMaster/Shadowrocket-Rules/blob/main/HK_Broker.list
 
-# 券商域名
-# 后缀规则覆盖根域及其子域。共享平台仅列出需要的主机。
+# ===== 富途 · Futu / moomoo =====
 
-# 富途 · Futubull / moomoo
+# 核心域名
 DOMAIN-SUFFIX,futu.cn
 DOMAIN-SUFFIX,futu.com
-DOMAIN-SUFFIX,futu.hk
 DOMAIN-SUFFIX,futu.link
+DOMAIN-SUFFIX,futunn.com
+
+# 备用域名
 DOMAIN-SUFFIX,futu0.com
 DOMAIN-SUFFIX,futu1.com
 DOMAIN-SUFFIX,futu2.com
@@ -28,82 +29,67 @@ DOMAIN-SUFFIX,futu6.com
 DOMAIN-SUFFIX,futu7.com
 DOMAIN-SUFFIX,futu8.com
 DOMAIN-SUFFIX,futu9.com
-DOMAIN-SUFFIX,futuapi.com
+
+# 地区站点与客户端
+DOMAIN-SUFFIX,futu.hk
 DOMAIN-SUFFIX,futuau.com
 DOMAIN-SUFFIX,futubull.cn
-DOMAIN-SUFFIX,futuchain.com
-DOMAIN-SUFFIX,futuesop.com
-DOMAIN-SUFFIX,futufin.com
 DOMAIN-SUFFIX,futuhk.com
 DOMAIN-SUFFIX,futuhk1.com
 DOMAIN-SUFFIX,futuhk2.com
 DOMAIN-SUFFIX,futuhkapp.com
-DOMAIN-SUFFIX,futuholdings.com
 DOMAIN-SUFFIX,futuhongkong.com
-DOMAIN-SUFFIX,futuie.com
+DOMAIN-SUFFIX,futuniuniu.com
+DOMAIN-SUFFIX,futusg.com
+
+# 补充 · 地区站点
+# DOMAIN-SUFFIX,futuie.com
+
+# 公司与业务服务
+DOMAIN-SUFFIX,futuapi.com
+DOMAIN-SUFFIX,futuchain.com
+DOMAIN-SUFFIX,futuesop.com
+DOMAIN-SUFFIX,futufin.com
+DOMAIN-SUFFIX,futuhn.com
+DOMAIN-SUFFIX,futuholdings.com
 DOMAIN-SUFFIX,futuin.com
 DOMAIN-SUFFIX,futuinc.com
-DOMAIN-SUFFIX,futuniuniu.com
-DOMAIN-SUFFIX,futuhn.com
-DOMAIN-SUFFIX,futunn.com
-DOMAIN-SUFFIX,futusg.com
-DOMAIN-SUFFIX,futustatic.com
 DOMAIN-SUFFIX,fututrade.com
 DOMAIN-SUFFIX,fututrustee.com
+
+# moomoo 客户端与账户
+DOMAIN-SUFFIX,api.moomoobull.com
 DOMAIN-SUFFIX,moomoo.com
 DOMAIN-SUFFIX,moomoo.com.hk
-DOMAIN-SUFFIX,moomoobull.com
 DOMAIN-SUFFIX,moomooequity.com
 DOMAIN-SUFFIX,moomootrustee.com
 
-# 富途配套服务
-DOMAIN-SUFFIX,9oju31.launches.appsflyersdk.com
+# 补充 · moomoo 域名
+# DOMAIN-SUFFIX,moomoobull.com
+
+# 静态资源
+DOMAIN-SUFFIX,futustatic.com
 DOMAIN-SUFFIX,qtlcdn.com
+
+# 归因与统计
+DOMAIN-SUFFIX,9oju31.launches.appsflyersdk.com
 DOMAIN-SUFFIX,sgqt0j.launches.appsflyersdk.com
-DOMAIN-SUFFIX,shortconn.im.qcloud.com
+DOMAIN,cg.play-analytics.com
 
-# 盈透证券 · TWS 与 IB Gateway
-DOMAIN-SUFFIX,ibllc.com
-DOMAIN-SUFFIX,ibllc.com.cn
+# 补充 · 即时通信
+# DOMAIN-SUFFIX,shortconn.im.qcloud.com
 
-# 盈透证券 · API、账户、地区站点与工具
-DOMAIN-SUFFIX,clientam.ch
-DOMAIN-SUFFIX,clientam.com
-DOMAIN-SUFFIX,clientam.com.hk
-DOMAIN-SUFFIX,ibkr.co.uk
-DOMAIN-SUFFIX,ibkr.com
-DOMAIN-SUFFIX,ibkr.com.cn
-DOMAIN-SUFFIX,ibkr.com.hk
-DOMAIN-SUFFIX,ibkr.com.sg
-DOMAIN-SUFFIX,ibkr.eu
-DOMAIN-SUFFIX,ibkr.info
-DOMAIN-SUFFIX,ibkram.com
-DOMAIN-SUFFIX,ibkrcampus.com
-DOMAIN-SUFFIX,ibkrguides.com
-DOMAIN-SUFFIX,interactiveadvisors.com
-DOMAIN-SUFFIX,interactivebrokers.ca
-DOMAIN-SUFFIX,interactivebrokers.ch
-DOMAIN-SUFFIX,interactivebrokers.co.in
-DOMAIN-SUFFIX,interactivebrokers.co.jp
-DOMAIN-SUFFIX,interactivebrokers.co.uk
-DOMAIN-SUFFIX,interactivebrokers.com
-DOMAIN-SUFFIX,interactivebrokers.com.au
-DOMAIN-SUFFIX,interactivebrokers.com.hk
-DOMAIN-SUFFIX,interactivebrokers.com.sg
-DOMAIN-SUFFIX,interactivebrokers.eu
-DOMAIN-SUFFIX,interactivebrokers.hk
-DOMAIN-SUFFIX,interactivebrokers.hu
-DOMAIN-SUFFIX,interactivebrokers.ie
-DOMAIN-SUFFIX,interactivebrokers.lu
-DOMAIN-SUFFIX,portfolioanalyst.com
-DOMAIN,interactivebrokers.github.io
+# ===== 长桥 · Longbridge / LongPort =====
 
-# 长桥 · Longbridge / LongPort
+# 基础服务与 API
 DOMAIN-SUFFIX,lbctrl.com
 DOMAIN-SUFFIX,lbkrs.com
+DOMAIN-SUFFIX,wbrks.com
+
+# 官网与客户端
+DOMAIN-SUFFIX,longbridge.app
 DOMAIN-SUFFIX,longbridge.cloud
 DOMAIN-SUFFIX,longbridge.com
-DOMAIN-SUFFIX,longbridge.cn
 DOMAIN-SUFFIX,longbridge.global
 DOMAIN-SUFFIX,longbridge.hk
 DOMAIN-SUFFIX,longbridge.sg
@@ -111,47 +97,102 @@ DOMAIN-SUFFIX,longbridgeapp.com
 DOMAIN-SUFFIX,longbridgehk.com
 DOMAIN-SUFFIX,longportapp.cn
 DOMAIN-SUFFIX,longportapp.com
-DOMAIN-SUFFIX,wbrks.com
 
-# 老虎证券 · Tiger Brokers / TradeUP
+# OpenAPI · 精确匹配
+DOMAIN,openapi.longbridge.cn
+DOMAIN,openapi-quote.longbridge.cn
+DOMAIN,openapi-trade.longbridge.cn
+
+# 补充 · 根域及全部子域
+# DOMAIN-SUFFIX,longbridge.cn
+
+# ===== 老虎证券 · Tiger Brokers / TradeUP =====
+
+# 官网与客户端
+DOMAIN-SUFFIX,iotaskyt.com
 DOMAIN-SUFFIX,itiger.com
+DOMAIN-SUFFIX,itigergrowtha.com
 DOMAIN-SUFFIX,itigerup.com
-DOMAIN-SUFFIX,laohu8.com
-DOMAIN-SUFFIX,tigerbbs.cn
-DOMAIN-SUFFIX,tigerbbs.com
+DOMAIN-SUFFIX,skytigris.cn
+DOMAIN-SUFFIX,skytigris.com
 DOMAIN-SUFFIX,tigerbrokers.com
+DOMAIN-SUFFIX,tigerbrokers.com.hk
 DOMAIN-SUFFIX,tigerbrokers.net
 DOMAIN-SUFFIX,tigerbrokers.nz
 DOMAIN-SUFFIX,tigerfintech.com
+DOMAIN-SUFFIX,tigrdw.com
 DOMAIN-SUFFIX,tradeup.com
+
+# 社区与旧版域名
+DOMAIN-SUFFIX,laohu8.com
+DOMAIN-SUFFIX,tigerbbs.cn
+DOMAIN-SUFFIX,tigerbbs.com
 DOMAIN-SUFFIX,xiaohu8.com
 DOMAIN-SUFFIX,zhijianfengyi.cn
 DOMAIN-SUFFIX,zhijianfengyi.com
 
-# 嘉信理财 · Charles Schwab / thinkorswim
+# ===== 盈透证券 · Interactive Brokers =====
+
+# 官网与香港站
+DOMAIN-SUFFIX,ibkr.com
+DOMAIN-SUFFIX,ibkr.com.hk
+DOMAIN-SUFFIX,interactivebrokers.com
+DOMAIN-SUFFIX,interactivebrokers.com.hk
+
+# TWS 与 IB Gateway
+DOMAIN-SUFFIX,ibllc.com
+DOMAIN-SUFFIX,ibllc.com.cn
+
+# 账户管理
+DOMAIN-SUFFIX,clientam.ch
+DOMAIN-SUFFIX,clientam.com
+DOMAIN-SUFFIX,clientam.com.hk
+
+# IBKR 域名
+DOMAIN-SUFFIX,ibkr.co.uk
+DOMAIN-SUFFIX,ibkr.com.cn
+DOMAIN-SUFFIX,ibkr.com.sg
+DOMAIN-SUFFIX,ibkr.eu
+DOMAIN-SUFFIX,ibkr.info
+DOMAIN-SUFFIX,ibkram.com
+
+# 其他地区站点
+DOMAIN-SUFFIX,interactivebrokers.ca
+DOMAIN-SUFFIX,interactivebrokers.ch
+DOMAIN-SUFFIX,interactivebrokers.co.in
+DOMAIN-SUFFIX,interactivebrokers.co.jp
+DOMAIN-SUFFIX,interactivebrokers.co.uk
+DOMAIN-SUFFIX,interactivebrokers.com.au
+DOMAIN-SUFFIX,interactivebrokers.com.sg
+DOMAIN-SUFFIX,interactivebrokers.eu
+DOMAIN-SUFFIX,interactivebrokers.hk
+DOMAIN-SUFFIX,interactivebrokers.hu
+DOMAIN-SUFFIX,interactivebrokers.ie
+DOMAIN-SUFFIX,interactivebrokers.lu
+
+# 投资工具与开发文档
+DOMAIN-SUFFIX,ibkrcampus.com
+DOMAIN-SUFFIX,ibkrguides.com
+DOMAIN-SUFFIX,interactiveadvisors.com
+DOMAIN-SUFFIX,portfolioanalyst.com
+DOMAIN,interactivebrokers.github.io
+
+# ===== 嘉信理财 · Charles Schwab =====
+
+# 官网与地区站点
 DOMAIN-SUFFIX,schwab.co.uk
 DOMAIN-SUFFIX,schwab.com
 DOMAIN-SUFFIX,schwab.com.cn
 DOMAIN-SUFFIX,schwab.com.hk
-DOMAIN-SUFFIX,tdameritrade.com
+
+# thinkorswim 与 TD Ameritrade
 DOMAIN-SUFFIX,thinkorswim.com
+DOMAIN-SUFFIX,tdameritrade.com
 
-# 共享域名上的单独服务
-DOMAIN,cg.play-analytics.com
+# ===== IP 地址与网段 =====
+# no-resolve 避免为匹配 IP 规则而额外解析域名。
 
-# 直接访问 IP 的连接
-# no-resolve 避免为匹配网段而解析域名。仅保留单地址和小网段，
-# 减少公共 DNS、微信等共用云服务地址被分到券商组的情况。
-
-# 与券商请求同时出现的地址。归属尚未确认，保留精确匹配。
-IP-CIDR,43.129.151.153/32,no-resolve
-IP-CIDR,43.135.63.210/32,no-resolve
-IP-CIDR,47.250.11.55/32,no-resolve
-IP-CIDR,47.250.12.193/32,no-resolve
-IP-CIDR,47.254.236.220/32,no-resolve
-IP-CIDR,101.32.65.244/32,no-resolve
-
-# 富途单地址 · /32
+# 富途与 moomoo · 单个地址 /32
 IP-CIDR,8.218.30.161/32,no-resolve
 IP-CIDR,18.162.38.24/32,no-resolve
 IP-CIDR,18.163.254.94/32,no-resolve
@@ -173,7 +214,7 @@ IP-CIDR,49.51.77.113/32,no-resolve
 IP-CIDR,54.172.233.156/32,no-resolve
 IP-CIDR,119.28.201.30/32,no-resolve
 
-# 富途小网段 · /24
+# 富途与 moomoo · /24 网段
 IP-CIDR,1.15.158.0/24,no-resolve
 IP-CIDR,14.152.91.0/24,no-resolve
 IP-CIDR,38.65.217.0/24,no-resolve
@@ -211,7 +252,7 @@ IP-CIDR,183.60.225.0/24,no-resolve
 IP-CIDR,193.112.84.0/24,no-resolve
 IP-CIDR,193.112.234.0/24,no-resolve
 
-# 富途小网段 · /23
+# 富途与 moomoo · /23 网段
 IP-CIDR,1.14.242.0/23,no-resolve
 IP-CIDR,49.51.78.0/23,no-resolve
 IP-CIDR,106.55.66.0/23,no-resolve
@@ -219,3 +260,13 @@ IP-CIDR,119.28.218.0/23,no-resolve
 IP-CIDR,119.29.48.0/23,no-resolve
 IP-CIDR,119.91.244.0/23,no-resolve
 IP-CIDR,170.106.48.0/23,no-resolve
+
+# 券商使用期间观测到的单个地址 · 优先于微信 AS132203 规则
+IP-CIDR,43.129.151.153/32,no-resolve
+IP-CIDR,43.135.63.210/32,no-resolve
+IP-CIDR,101.32.65.244/32,no-resolve
+
+# 补充 · 与券商请求同时出现、归属待确认的单个地址 /32
+# IP-CIDR,47.250.11.55/32,no-resolve
+# IP-CIDR,47.250.12.193/32,no-resolve
+# IP-CIDR,47.254.236.220/32,no-resolve

@@ -1,0 +1,13 @@
+# NAME: IP_Test
+# DESC: 出口 IP 查询
+# FORMAT: Shadowrocket RULE-SET
+# UPDATED: 2026-12-21
+#
+# 生效规则 · 3 条（精确域名 1 条、域名关键词 2 条）
+#
+# REPO: https://github.com/JaxonHu1024/my_proxy
+
+DOMAIN,ip.net.coffee
+
+DOMAIN-KEYWORD,ipinfo
+DOMAIN-KEYWORD,ippure
